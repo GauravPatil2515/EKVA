@@ -69,6 +69,12 @@ class ExpertKVBuffer:
         return self._k, self._v
 
     def _insert(self, k_t: Tensor, v_t: Tensor, score_update: Optional[Tensor]) -> None:
+        # Advance the age of every resident token by one decode step. Newly
+        # inserted slots are reset to zero below, so age always measures how
+        # many insertion steps a token has survived in the cache.
+        if self._age is not None and self._size > 0:
+            self._age[: self._size] += 1
+
         if score_update is not None and self._attn_scores is not None:
             n = min(self._size, len(score_update))
             self._attn_scores[:n] += score_update[:n]

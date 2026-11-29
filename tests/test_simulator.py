@@ -36,6 +36,33 @@ def test_kv_buffer_eviction_hybrid():
     assert buf.size == 4
 
 
+def test_hybrid_eviction_advances_age():
+    """Hybrid scoring must account for token age, not attention alone.
+
+    Regression: `_age` was allocated but never incremented, making the age
+    term of the hybrid cost constant and the policy identical to pure
+    attention eviction.
+    """
+    buf = ExpertKVBuffer(
+        budget=2, head_dim=1, num_heads=1, eviction="hybrid",
+        hybrid_attn_weight=0.5, dtype=torch.float32,
+    )
+
+    def token(value):
+        return torch.full((1, 1, 1), float(value))
+
+    # Token 1 is the oldest; cumulative attention scores end at [0.9, 0.8].
+    buf.update(token(1), token(1), attn_weights=torch.tensor([[[0.1, 0.9]]]))
+    buf.update(token(2), token(2), attn_weights=torch.tensor([[[0.4, 0.6]]]))
+    assert buf._age[:2].tolist() == [1.0, 0.0]
+    buf.update(token(3), token(3), attn_weights=torch.tensor([[[0.5, 0.8]]]))
+
+    k, _ = buf.get()
+    # Oldest slot is evicted because its age term dominates; without age the
+    # lower-attention slot 1 would have been evicted instead.
+    assert sorted(k.flatten().tolist()) == [2.0, 3.0]
+
+
 def test_kv_buffer_reset():
     buf = ExpertKVBuffer(budget=4, head_dim=2, num_heads=1, eviction="recency", dtype=torch.float32)
     buf.update(torch.randn(4, 1, 2), torch.randn(4, 1, 2))
