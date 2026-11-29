@@ -76,6 +76,23 @@ def test_eviction_registry():
     assert validate_eviction("nope") is False
 
 
+def test_hook_infers_head_dim_from_config_heads():
+    """head_dim must divide hidden_size by the resolved number of heads."""
+    from types import SimpleNamespace
+
+    class Stub(torch.nn.Module):
+        config = SimpleNamespace(hidden_size=512, num_attention_heads=4)
+
+        def __init__(self):
+            super().__init__()
+            self.dummy = torch.nn.Parameter(torch.zeros(1))
+
+    hook = EKVACacheHook(Stub(), {0: 8}, num_experts=1)
+    assert hook.num_heads == 4
+    assert hook.head_dim == 128
+    assert hook.buffers[0].head_dim == 128
+
+
 def test_hook_api_no_model():
     # EKVACacheHook needs a nn.Module; just check it constructs buffers for a stub.
     class Stub(torch.nn.Module):

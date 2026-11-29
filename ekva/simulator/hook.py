@@ -53,8 +53,10 @@ class EKVACacheHook:
         self.device = device or next(model.parameters()).device
 
         cfg = getattr(model, "config", None)
-        self.head_dim = head_dim or getattr(cfg, "head_dim", getattr(cfg, "hidden_size", 128) // max(num_heads or 1, 1))
         self.num_heads = num_heads or getattr(cfg, "num_attention_heads", 1)
+        self.head_dim = head_dim or getattr(
+            cfg, "head_dim", getattr(cfg, "hidden_size", 128) // max(self.num_heads, 1)
+        )
 
         self.buffers: Dict[int, ExpertKVBuffer] = {
             eid: ExpertKVBuffer(
