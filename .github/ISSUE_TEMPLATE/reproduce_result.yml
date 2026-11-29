@@ -1,0 +1,43 @@
+name: Reproduction attempt
+description: Report a result you could or could not reproduce. Negative results are welcome.
+title: "[repro] "
+labels: [reproducibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A failed reproduction is a useful contribution. Include exact commands and logs.
+  - type: input
+    id: claim
+    attributes:
+      label: Which claim are you testing?
+      description: File and line, or the EVIDENCE.md row.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options: [reproduced, could not reproduce, partial]
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: GPU, driver, Python, torch, commit hash.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Commands and logs
+      render: shell
+    validations:
+      required: true
+  - type: checkboxes
+    id: ledger
+    attributes:
+      label: Next step
+      options:
+        - label: I understand a confirmed mismatch should update EVIDENCE.md in the same change.
