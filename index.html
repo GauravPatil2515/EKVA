@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKVA v2 — Routing-Aware KV Cache Compression</title>
+<meta name="description" content="Evidence-first KV cache compression for sparse Mixture-of-Experts inference. Exact VRAM math, a measured Triton kernel, and an MCP bridge for agents.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top">EKVA<span>v2</span></a>
+  <nav>
+    <a href="#idea">Idea</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#agents">For agents</a>
+    <a href="#use">Use it</a>
+    <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Sparse MoE inference / KV cache</p>
+    <h1>Keep the tokens that<br><em>matter later.</em></h1>
+    <p class="lede">Attention alone forgets the intermediate result that has not been
+      queried yet. EKVA adds a token's cross-layer routing signature to the
+      retention score — harvested for free during prefill, no weight changes.</p>
+    <div class="actions">
+      <a class="button primary" href="https://colab.research.google.com/github/GauravPatil2515/EKVA/blob/main/notebooks/EKVA_v2_Colab_Runner.ipynb">Run in Colab</a>
+      <a class="button" href="#evidence">See the evidence</a>
+    </div>
+    <p class="hero-note">MIT licensed · 48 tests passing · CPU-only MCP bridge</p>
+  </div>
+  <div class="hero-visual">
+    <img src="assets/ekva_hero_banner.png" alt="EKVA v2 architecture banner">
+  </div>
+</section>
+
+<section id="idea" class="section">
+  <h2>The gap</h2>
+  <p class="section-intro">Decode is memory-bandwidth bound: arithmetic intensity is about
+    1.0 FLOP/byte, so tensor cores wait on historical KV tensors. Token-eviction
+    methods rank by attention mass, which is retrospective. In a MoE, the router
+    is a content classifier that tells you what <em>kind</em> of token this is —
+    including the low-attention numeric result a future step will need.</p>
+  <div class="cards three">
+    <article><h3>Attention is retrospective</h3><p>It only sees tokens already queried. A load-bearing token before its query looks unimportant.</p></article>
+    <article><h3>Routing is intrinsic</h3><p>Fixed when the token is processed. The router flags content-dense tokens independent of conversation history.</p></article>
+    <article><h3>Combine, don't replace</h3><p>S(x&#8341;) = 0.60 A&#770; + 0.30 R + 0.05 sink + 0.05 recency. Weights fixed across models.</p></article>
+  </div>
+  <figure class="figure">
+    <img src="assets/token_retention_mechanisms.png" alt="Mechanistic token retention in reasoning chains" loading="lazy">
+    <figcaption>Mechanistic view: low-attention, high-routing tokens survive eviction.</figcaption>
+  </figure>
+</section>
+
+<section id="evidence" class="section evidence">
+  <h2>Evidence, labelled honestly</h2>
+  <p class="section-intro">A public research artifact should say which numbers are measured,
+    which are arithmetic, and which are projections. We keep that distinction in
+    <a href="EVIDENCE.md">EVIDENCE.md</a> and in every MCP response.</p>
+  <div class="cards four">
+    <article class="metric"><strong>48/48</strong><span>tests passing</span><small>verified locally</small></article>
+    <article class="metric"><strong>1.04–1.32&times;</strong><span>Triton compaction</span><small>measured; recording hardware not logged</small></article>
+    <article class="metric"><strong>2.5&times;</strong><span>roofline bound at 40%</span><small>analytical projection, not measured</small></article>
+    <article class="metric pending"><strong>Pending</strong><span>benchmark table</span><small>regenerate from per-example logs</small></article>
+  </div>
+  <div class="callout">
+    <strong>Why "pending"?</strong> The published benchmark intervals are far narrower than a
+    bootstrap over real binary outcomes permits, and the deltas are almost identical across
+    8-, 60- and 64-expert models. Our own audit and peer review flagged this. A real
+    evaluation suite with per-example scores and paired bootstrap tests is checked in;
+    its output has not been published yet. We would rather say so than repeat the number.
+    <a href="EVIDENCE.md">Read the ledger →</a>
+  </div>
+  <figure class="figure">
+    <img src="assets/sram_kernel_dataflow.png" alt="Triton compaction dataflow" loading="lazy">
+    <figcaption>Fused compaction gathers scattered KV activations in SRAM before writing contiguous arrays.</figcaption>
+  </figure>
+</section>
+
+<section id="agents" class="section">
+  <h2>An MCP bridge for agents</h2>
+  <p class="section-intro">The same pattern as Linkding's bookmark bridge: a small typed
+    surface so an agent never has to guess a REST API or a formula. Seven tools,
+    all CPU-only, all importable without an MCP client.</p>
+  <div class="code-grid">
+    <div>
+      <h3>Install</h3>
+      <pre><code>pip install -e ".[mcp]"
+ekva-mcp</code></pre>
+      <h3>Agent config</h3>
+      <pre><code>{"mcpServers": {
+  "ekva": {"command": "ekva-mcp"}
+}}</code></pre>
+    </div>
+    <div>
+      <h3>Tools</h3>
+      <ul class="tools">
+        <li><code>estimate_kv_savings</code> — exact byte arithmetic</li>
+        <li><code>recommend_budget</code> — VRAM sizing heuristic</li>
+        <li><code>get_verified_benchmark</code> — refuses unverified cells</li>
+        <li><code>explain_policy</code> — formulas and ablations</li>
+        <li><code>simulate_retention</code> — deterministic CPU probe</li>
+        <li><code>list_supported_models</code>, <code>get_citation</code></li>
+      </ul>
+      <p class="small">An agent skill at <code>skills/ekva/SKILL.md</code> routes every
+        quantitative claim through these tools.</p>
+    </div>
+  </div>
+</section>
+
+<section id="use" class="section">
+  <h2>Three-line integration</h2>
+  <pre class="wide"><code>hook = MoERoutingHook(model)
+saliency = combined_token_saliency(attn, compute_routing_conditioned_score(hook.get_signature(), profiles))
+compacted = compact_kv_cache_chronological(past_key_values, saliency, keep_ratio=0.40)</code></pre>
+  <div class="cards three">
+    <article><h3>Paper</h3><p>ICORT 2026 · routing-aware token retention for KV cache compression in sparse MoE inference.</p></article>
+    <article><h3>Reproduce</h3><p>One Colab command runs the real suite with per-example logging. No paid hardware needed for the smoke test.</p></article>
+    <article><h3>Limitations</h3><p>Three MoE families only. DeepSeek shows entropy–routing coupling, so orthogonality is not universal.</p></article>
+  </div>
+  <button class="copy-button" data-copy="patil2026routing">Copy citation key</button>
+</section>
+</main>
+
+<footer>
+  <span>EKVA v2 · MIT · <a href="https://github.com/GauravPatil2515/EKVA">source</a> · <a href="EVIDENCE.md">evidence ledger</a></span>
+  <span>Analytical results are labelled. Unverified results are not published as measured.</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
