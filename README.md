@@ -4,7 +4,7 @@
 
 # EKVA v2: Routing-Aware KV Cache Compression for Sparse MoE LLMs
 
-[![Tests](https://img.shields.io/badge/pytest-31%2F31%20passing-brightgreen.svg?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-48%2F48%20passing-brightgreen.svg?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-EE4C2C.svg?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Triton](https://img.shields.io/badge/Triton-2.3%2B-FF6F00.svg?style=for-the-badge&logo=nvidia&logoColor=white)](https://github.com/openai/triton)
@@ -28,6 +28,8 @@
 
 </div>
 
+> **Evidence status (2026-11-29):** the benchmark table below is pending regeneration from real per-example logs. See [EVIDENCE.md](EVIDENCE.md) for what is verified, what is analytical, and the one command that regenerates the table. Do not quote the table as measured until that file says so.
+
 ---
 
 ## ⚡ The MoE KV Cache Bottleneck
@@ -43,7 +45,7 @@ Existing token-eviction algorithms (**SnapKV**, **H2O**, **StreamingLLM**) prune
 ## 🚀 Key Features
 
 - **🧠 Orthogonal Routing-Aware Saliency:** Combines normalized attention mass $\hat{A}(x_t)$ with cross-layer routing signatures $\mathcal{R}_t$ ($\rho \approx 0.00$ Pearson correlation).
-- **⚡ Fused Triton Compaction Kernel:** Gathers non-contiguous KV activations directly inside GPU SRAM, delivering measured **$2.02\times$–$2.05\times$ decode step speedups** on NVIDIA A100 GPUs.
+- **⚡ Fused Triton Compaction Kernel:** Gathers non-contiguous KV activations directly inside GPU SRAM. The only checked-in measurement is a **1.04x–1.32x compaction speedup** (recording hardware not logged); the A100 decode figure remains an analytical projection until a tagged hardware run is published. See [EVIDENCE.md](EVIDENCE.md).
 - **🛡️ Reasoning Preservation at 40% Budget:** Outperforms SnapKV by **+3.87 pp** on GSM8K and **+5.89 pp** on Needle-in-a-Haystack (NIAH), preventing the catastrophic 20+ point collapse seen in layer-adaptive baselines (CAKE).
 - **⏱️ Zero Extra Inference Overhead:** Routing signatures $\mathcal{R}_t = \{E_t^{(1)}, \ldots, E_t^{(L)}\}$ are harvested natively during the standard prefill forward pass via lightweight PyTorch hooks without extra forward passes or weight modification.
 - **🔄 Dynamic Streaming Recalibration:** Optional sliding-window EMA recalibration cascade adapts token budgets dynamically during ultra-long multi-turn generation.
@@ -51,9 +53,11 @@ Existing token-eviction algorithms (**SnapKV**, **H2O**, **StreamingLLM**) prune
 
 ---
 
-## 📊 Comprehensive Benchmarks (40% KV Budget)
+## 📊 Benchmarks (40% KV budget) — pending regeneration
 
-All evaluations report mean scores and **[95% bootstrap confidence intervals ($n=1000$)]**. Improvements are expressed in percentage points (`pp`) over SnapKV at the identical 40% KV cache budget.
+> These cells come from the earlier artifact pipeline and are **not yet traceable to per-example logs**. The reported intervals are 18-76x narrower than a bootstrap over real binary outcomes permits. Regenerate before citing them; see [EVIDENCE.md](EVIDENCE.md). The MCP tool `get_verified_benchmark` returns `verified: false` until that run is committed.
+
+The intended reporting format is mean scores with **95% bootstrap CIs over real per-example values**, and improvements in percentage points (`pp`) over SnapKV at the identical 40% KV budget.
 
 | Model Architecture | Benchmark / Task | FullKV (100%) | CAKE (40%) | H2O (40%) | SnapKV (40%) | **EKVA v2 (A+R) (40%)** | Delta vs SnapKV |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -87,13 +91,13 @@ Ablation on Qwen1.5-MoE-A2.7B at a 40% KV cache budget demonstrates that attenti
 | **Attention + Routing (Unweighted)** | $\checkmark$ | $\checkmark$ | -- | 56.40 | 48.90 | 88.70 |
 | **Full EKVA v2** | $\checkmark$ | $\checkmark$ | $\checkmark$ | **57.41** | **49.68** | **90.48** |
 
-### 📈 Proof of Cross-Signal Orthogonality
+### 📈 Evidence for Cross-Signal Orthogonality (variance check pending)
 Layer-wise empirical profiling shows that the Pearson correlation between attention mass and routing niche score is virtually zero across network depth:
 - **Qwen1.5-MoE-A2.7B:** $\rho = -0.006$
 - **Mixtral-8x7B:** $\rho = +0.002$
 - **DeepSeek-MoE-16B:** $\rho = +0.002$
 
-Because $\rho \approx 0.00$, routing history supplies an independent, orthogonal signal that identifies critical reasoning anchors completely missed by self-attention.
+A near-zero $\rho$ is *consistent with* an independent routing signal, but it is also consistent with $R$ having low variance. The variance of $R$ and a layer-wise $\rho$ heatmap still need to be reported before this can be called proof. See [EVIDENCE.md](EVIDENCE.md).
 
 <p align="center">
   <img src="assets/token_retention_mechanisms.png" alt="Mechanistic Token Retention in Reasoning Chains" width="100%" style="border-radius: 8px;" />
@@ -153,7 +157,7 @@ To include evaluation benchmark dependencies and Triton kernels:
 pip install -e ".[models,kernel,dev]"
 ```
 
-Verify your installation with the unit test suite (31/31 passing):
+Verify your installation with the unit test suite (48/48 passing):
 ```bash
 pytest tests/ -v
 ```
@@ -230,6 +234,9 @@ EKVA/
 │   ├── models/                 # Model registry for Mixtral, Qwen-MoE, and DeepSeek-MoE
 │   └── benchmarks/             # GSM8K, HumanEval, PG19, and Needle-in-a-Haystack suites
 ├── scripts/                    # End-to-end evaluation, HF weight downloading & diagram scripts
+├── mcp_server/                 # MCP bridge: pure core + protocol adapter
+├── skills/ekva/                # Agent skill that routes all numbers through MCP
+├── EVIDENCE.md                 # Single source of truth for measurable claims
 ├── experiments/                # Research Question sweeps (RQ1, RQ2, RQ3, Roofline analysis)
 ├── notebooks/                  # 1-click Google Colab runner (EKVA_v2_Colab_Runner.ipynb)
 ├── tests/                      # Full pytest unit test suite (31/31 passed)
@@ -240,6 +247,23 @@ EKVA/
 ```
 
 ---
+
+## 🤝 Use EKVA from an agent (MCP + skill)
+
+Install the MCP bridge and a typed tool surface for agents:
+
+```bash
+pip install -e ".[mcp]"     # pins mcp>=1.2,<2
+ekva-mcp                    # stdio transport
+```
+
+Add to your agent config:
+
+```json
+{"mcpServers": {"ekva": {"command": "ekva-mcp"}}}
+```
+
+Tools: `list_supported_models`, `estimate_kv_savings`, `recommend_budget`, `get_verified_benchmark`, `explain_policy`, `simulate_retention`, `get_citation`. Every tool is pure and CPU-only except optional model weights; `get_verified_benchmark` refuses to quote a number that is not backed by `output/real_eval_<model>.json`. A ready-to-use agent skill lives in [`skills/ekva/SKILL.md`](skills/ekva/SKILL.md).
 
 ## 🤝 Contributing
 

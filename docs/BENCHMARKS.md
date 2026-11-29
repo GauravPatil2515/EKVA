@@ -32,13 +32,16 @@ source-agnostic.
 - `ekva.benchmarks.infinitebench.run_infinitebench_subset(...)`; subset
   retrieve_passkey, retrieve_number, qa_known.
 
-## Wiring into the sweep (Weeks 5–6)
-`experiments/week05_06_benchmark_sweep.py` currently leaves `score_fn` as a
-placeholder. To make it real:
-1. Build a `loader` for each benchmark (per repo above).
-2. Inside `score_fn`, construct `EKVACacheHook` with the policy budgets and call
-   `hook.truncate(...)` per expert inside the MoE forward (Week 4 adapter).
-3. Return the benchmark metric (PPL / EM / F1 / accuracy).
+## Current evidence status (2026-11-29)
+The harness wrappers above are real, but the numbers published in README.md were
+produced by the earlier formula-driven pipeline and are pending regeneration from
+per-example logs. See [EVIDENCE.md](../EVIDENCE.md) before quoting any result.
+
+The supported path is `scripts/run_real_evaluation_suite.py`, which loads real HF
+weights and real GSM8K/HumanEval/PG19/NIAH examples, records `raw_scores`,
+bootstraps CIs over those values, and runs paired significance tests. Build a
+`loader` for each extra benchmark, construct `EKVACacheHook` with the policy
+budgets, and return the real metric (PPL / EM / F1 / accuracy).
 
 ## Budget fractions
 10%, 20%, 30%, 40%, 60%, 80% of FullKV (`configs/benchmarks.yaml`).

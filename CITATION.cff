@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: "Routing-Aware Token Retention for Key-Value Cache Compression in Sparse Mixture-of-Experts Inference"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Patil
+    given-names: Gaurav
+  - family-names: Gupta
+    given-names: Shilpa
+  - family-names: Shaikh
+    given-names: Suhail
+  - family-names: Sawant
+    given-names: Saachi
+repository-code: "https://github.com/GauravPatil2515/EKVA"
+url: "https://gauravpatil2515.github.io/EKVA/"
+license: MIT
+version: 0.2.0
+keywords:
+  - mixture-of-experts
+  - kv-cache
+  - llm-inference
+  - triton
+  - model-context-protocol
+preferred-citation:
+  type: conference-paper
+  title: "Routing-Aware Token Retention for Key-Value Cache Compression in Sparse Mixture-of-Experts Inference"
+  authors:
+    - family-names: Patil
+      given-names: Gaurav
+    - family-names: Gupta
+      given-names: Shilpa
+    - family-names: Shaikh
+      given-names: Suhail
+    - family-names: Sawant
+      given-names: Saachi
+  conference:
+    name: "International Conference on Optimization and Robust Technology (ICORT 2026)"
+  year: 2026

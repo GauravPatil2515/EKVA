@@ -17,7 +17,9 @@ pip install triton
 python3 experiments/week10_kernel_v1.py --device cuda
 ```
 Correctness gate: `ekva_attention_v1(q,k,v, kv_budget=N)` must match exact
-attention within fp16 tolerance. Then benchmark kernel time vs baseline FA2.
+attention within fp16 tolerance. The v1 stride bug documented in
+`../ekva_audit_report.md` (issue 1, max error 4.66) must be closed before any
+v1-based claim is published. Then benchmark kernel time vs baseline FA2.
 
 ## Week 11 — kernel v2 (fused eviction) + Nsight
 ```bash
@@ -45,7 +47,14 @@ Nsight (`parse_nsight_json`).
 Set these in `week08_09_roofline.py` (`PEAK_GFLOPS`, `PEAK_BANDWIDTH_GBS`) to
 match your actual rented GPU.
 
-## If the kernel is too hard
+## Current evidence status (2026-11-29)
+The only measured artifact checked in is
+`output/benchmark_crossover/triton_crossover_results.json`: 1.04x–1.32x
+compaction speedup over torch gather, 0.0047–0.0527 ms saved per decode step,
+3-step break-even. The recording hardware is not logged, so these numbers must
+not be labelled A100. The 2.0x figure in README is an analytical roofline bound,
+not a measurement. See [EVIDENCE.md](../EVIDENCE.md).
+
 Fallback (see `PLAN.md`): report software-simulator results only and describe
 the kernel as a "proposed implementation." The algorithmic contribution stands
 alone.
