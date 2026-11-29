@@ -57,12 +57,20 @@ class EKVAPatchedModel(nn.Module):
         attention_mask: Optional[torch.Tensor] = None,
     ) -> Any:
         """Compacts all layers in past_key_values according to EKVA token saliency."""
-        if past_key_values is None or len(past_key_values) == 0:
+        if past_key_values is None:
+            return past_key_values
+
+        # PastKeyValues can be a tuple of (K, V) or a DynamicCache-like object;
+        # not all cache-like objects implement __len__.
+        is_dynamic_cache = hasattr(past_key_values, "key_cache")
+        if is_dynamic_cache:
+            if not past_key_values.key_cache:
+                return past_key_values
+        elif len(past_key_values) == 0:
             return past_key_values
 
         # Check sequence length from first layer's key tensor
         # PastKeyValues can be tuple of (K, V) or DynamicCache
-        is_dynamic_cache = hasattr(past_key_values, "key_cache")
         if is_dynamic_cache:
             k0 = past_key_values.key_cache[0]
         else:
@@ -73,8 +81,13 @@ class EKVAPatchedModel(nn.Module):
         if budget >= T:
             return past_key_values
 
-        # Fetch harvested routing signatures
-        sig = self.hook.get_routing_signatures()
+        # Fetch harvested routing signatures (the hook only exposes `get_signature`;
+        # it raises if no forward pass has been captured yet).
+        sig = None
+        try:
+            sig = self.hook.get_signature()
+        except RuntimeError:
+            pass
         routing_scores = None
         if sig is not None and self.routing_weight > 0.0:
             from ekva.retention.saliency import compute_routing_conditioned_score
@@ -145,7 +158,10 @@ class EKVAPatchedModel(nn.Module):
                 attention_mask=kwargs.get("attention_mask", None),
             )
 
-        outputs = self.base_model(*args, **kwargs)
+        # Keep the routing hook active for the base-model forward so that
+        # prefill/decode compaction has a signature to condition on.
+        with self.hook:
+            outputs = self.base_model(*args, **kwargs)
 
         # Prefill compaction: when processing prompt sequence (T > budget_ratio threshold)
         if kwargs.get("past_key_values", None) is None and hasattr(outputs, "past_key_values") and outputs.past_key_values is not None:
