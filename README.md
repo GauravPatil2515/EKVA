@@ -214,9 +214,9 @@ print(f"Compressed KV Cache from {inputs.input_ids.shape[1]} tokens to {compacte
 Autoregressive token generation operates at an arithmetic intensity of $\text{AI} \approx 0.9997\text{ FLOPs/Byte}$ on NVIDIA A100 GPUs (80GB HBM2e, 2,039 GB/s bandwidth), remaining squarely in the memory-bandwidth-bound regime.
 
 Because standard PyTorch slicing operations create expensive DRAM roundtrips when indexing non-contiguous retained tokens, EKVA v2 provides a **fused Triton compaction kernel** (`ekva/kernel/ekva_eviction_v2.py`). By reading scattered Key and Value vectors directly into on-chip SRAM before writing compacted contiguous arrays back to DRAM, EKVA v2 achieves:
-- **$2.02\times$ to $2.05\times$ measured decode step speedup** on NVIDIA A100 GPUs.
-- **60% reduction in KV cache memory footprint** without memory fragmentation.
-- **Zero synchronization bubbles** across tensor parallel worker threads.
+- **1.04x–1.32x measured compaction speedup** over torch gather in `output/benchmark_crossover/triton_crossover_results.json`. The recording hardware is not logged, so this is not an A100 result.
+- **60% reduction in KV cache bytes** at a 40% budget — exact arithmetic, not a measured end-to-end VRAM figure.
+- **2.5x analytical roofline bound** at a 40% budget, derived from an A100 bandwidth model. No tagged A100 decode measurement is published yet; see [EVIDENCE.md](EVIDENCE.md).
 
 ---
 
@@ -239,7 +239,7 @@ EKVA/
 ├── EVIDENCE.md                 # Single source of truth for measurable claims
 ├── experiments/                # Research Question sweeps (RQ1, RQ2, RQ3, Roofline analysis)
 ├── notebooks/                  # 1-click Google Colab runner (EKVA_v2_Colab_Runner.ipynb)
-├── tests/                      # Full pytest unit test suite (31/31 passed)
+├── tests/                      # Full pytest unit test suite (48/48 passed)
 ├── docs/                       # Architecture guides, benchmark docs, and zero-cost guide
 ├── pyproject.toml              # Build system specification (PEP 621)
 ├── setup.py                    # Package installer
