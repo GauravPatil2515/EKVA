@@ -227,7 +227,9 @@ def build_real_calibration(model, tokenizer, device, calib_texts: List[str], max
         # Real R(x_t) using whatever profiles we have accumulated SO FAR is
         # circular; instead we compute rho in a second pass below once profiles
         # are finalized. Here we only stash real A_hat per text for that pass.
-        all_a.append(a_hat)
+        # Store the text alongside its A_hat: some texts are skipped below, so
+        # a plain list of arrays loses alignment with `calib_texts`.
+        all_a.append((text, a_hat))
 
     num_experts = get_model_spec_num_experts(model)
     profiles: Dict[int, ExpertProfile] = {}
@@ -242,8 +244,11 @@ def build_real_calibration(model, tokenizer, device, calib_texts: List[str], max
         specialization = float(np.clip((p_e - uniform_p) / max(uniform_p, 1e-8), 0.0, 1.0)) if routing_counts else 0.0
         profiles[e] = ExpertProfile(entropy=max(0.1, ent), routing_freq=max(1.0, freq), specialization=specialization)
 
-    # Second pass: real R(x_t) vs real A_hat(x_t), pooled.
-    for text, a_hat in zip(calib_texts, all_a):
+    # Second pass: real R(x_t) vs real A_hat(x_t), pooled. Iterate over the
+    # (text, a_hat) pairs actually accepted in the first pass.
+    all_r = []
+    all_a_used = []
+    for text, a_hat in all_a:
         enc = tokenizer(text, return_tensors="pt", truncation=True, max_length=max_len)
         input_ids = enc.input_ids.to(device)
         if input_ids.shape[1] < 4:
@@ -258,9 +263,10 @@ def build_real_calibration(model, tokenizer, device, calib_texts: List[str], max
         r = compute_routing_conditioned_score(sig, profiles, num_experts=num_experts)[0].detach().cpu().numpy()
         n = min(len(r), len(a_hat))
         all_r.append(r[:n])
-        # a_hat already trimmed to same text; re-slice defensively
+        all_a_used.append(a_hat[:n])
+
     all_r_flat = np.concatenate(all_r) if all_r else np.array([0.0])
-    all_a_flat = np.concatenate([a[: len(r)] for a, r in zip(all_a, all_r)]) if all_r else np.array([0.0])
+    all_a_flat = np.concatenate(all_a_used) if all_a_used else np.array([0.0])
 
     if len(all_r_flat) > 1 and np.std(all_r_flat) > 1e-8 and np.std(all_a_flat) > 1e-8:
         corr = float(np.corrcoef(all_r_flat, all_a_flat)[0, 1])
