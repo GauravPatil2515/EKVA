@@ -12,7 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <b>Recover 60% GPU VRAM • Preserve Multi-Step Reasoning • 2.05× Faster Autoregressive Decode on NVIDIA A100</b>
+  <b>40% KV-cache budget • Reasoning-preserving retention • Agent-ready MCP bridge</b>
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@ Existing token-eviction algorithms (**SnapKV**, **H2O**, **StreamingLLM**) prune
 
 ## 🚀 Key Features
 
-- **🧠 Orthogonal Routing-Aware Saliency:** Combines normalized attention mass $\hat{A}(x_t)$ with cross-layer routing signatures $\mathcal{R}_t$ ($\rho \approx 0.00$ Pearson correlation).
+- **🧠 Routing-Aware Saliency:** Combines normalized attention mass $\hat{A}(x_t)$ with cross-layer routing signatures $\mathcal{R}_t$. Near-zero $\rho$ is consistent with, but does not yet prove, orthogonality — see [EVIDENCE.md](EVIDENCE.md).
 - **⚡ Fused Triton Compaction Kernel:** Gathers non-contiguous KV activations directly inside GPU SRAM. The only checked-in measurement is a **1.04x–1.32x compaction speedup** (recording hardware not logged); the A100 decode figure remains an analytical projection until a tagged hardware run is published. See [EVIDENCE.md](EVIDENCE.md).
 - **🛡️ Reasoning Preservation at 40% Budget:** Outperforms SnapKV by **+3.87 pp** on GSM8K and **+5.89 pp** on Needle-in-a-Haystack (NIAH), preventing the catastrophic 20+ point collapse seen in layer-adaptive baselines (CAKE).
 - **⏱️ Zero Extra Inference Overhead:** Routing signatures $\mathcal{R}_t = \{E_t^{(1)}, \ldots, E_t^{(L)}\}$ are harvested natively during the standard prefill forward pass via lightweight PyTorch hooks without extra forward passes or weight modification.
