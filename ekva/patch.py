@@ -169,9 +169,14 @@ class EKVAPatchedModel(nn.Module):
             is_dc = hasattr(outputs.past_key_values, "key_cache")
             k0 = outputs.past_key_values.key_cache[0] if is_dc else outputs.past_key_values[0][0]
             if k0.shape[2] > self.protected_prefix_len * 2:
+                # HF attentions are (B, H, T_q, T_k); saliency expects one
+                # attention-received score per token: average heads and queries.
+                attn_scores = None
+                if hasattr(outputs, "attentions") and outputs.attentions:
+                    attn_scores = outputs.attentions[-1].mean(dim=1).mean(dim=1)
                 outputs.past_key_values = self.compact_cache(
                     outputs.past_key_values,
-                    attn_scores=outputs.attentions[-1] if hasattr(outputs, "attentions") and outputs.attentions else None,
+                    attn_scores=attn_scores,
                     attention_mask=kwargs.get("attention_mask", None),
                 )
 
