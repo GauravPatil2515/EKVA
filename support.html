@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support EKVA — research, reproducibility and integration</title>
+<meta name="description" content="Ways to support EKVA v2: sponsor a missing benchmark result, contract a reproducibility run, integrate the MoE KV hook, or contribute.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="index.html">EKVA<span>v2</span></a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="evidence.html">Evidence</a>
+    <a href="mcp.html">MCP</a>
+    <a href="calculator.html">Calculator</a>
+    <a class="active" href="support.html">Support</a>
+    <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
+  </nav>
+</header>
+
+<main class="page">
+  <p class="eyebrow">Engagement and funding</p>
+  <h1>Support the evidence, not the hype</h1>
+  <p class="section-intro">EKVA is MIT licensed and will stay that way. The most valuable thing
+    you can fund is not a feature — it is a real, reproducible result. Every option below
+    produces a public artifact: logs, a commit, or documentation that survives the transaction.</p>
+
+  <div class="cards three">
+    <article>
+      <h3>Sponsor a benchmark cell</h3>
+      <p>Pick a missing cell — one model, one task, one budget. The run produces
+        <code>raw_scores</code>, bootstrap CIs, p-values and a protocol block, committed
+        publicly. You get named credit in the release notes.</p>
+      <p class="small">Currently open: Qwen1.5-MoE GSM8K, HumanEval, PG19 and NIAH at 20–100%.</p>
+    </article>
+    <article>
+      <h3>Reproducibility contract</h3>
+      <p>For teams evaluating MoE inference: an independent reproduction of an EKVA claim
+        on your model and hardware, with the full log bundle and a written audit of what
+        holds and what does not. Negative results are published too.</p>
+    </article>
+    <article>
+      <h3>Integration help</h3>
+      <p>Wire the routing-aware retention hook into a transformers or vLLM serving stack,
+        with a hardware-free simulation recording and a test suite. Scoped to a specific
+        model family, not an open-ended retainer.</p>
+    </article>
+  </div>
+
+  <h2>How to start</h2>
+  <ol class="plain">
+    <li>Open a topic in <a href="https://github.com/GauravPatil2515/EKVA/discussions">GitHub Discussions</a> with the model, task and budget you care about.</li>
+    <li>Agree scope in public. No private benchmark numbers.</li>
+    <li>Work lands as commits with logs attached; the <a href="evidence.html">evidence ledger</a> is updated in the same change.</li>
+  </ol>
+
+  <h2>Contribute without money</h2>
+  <p>Use the <a href="https://github.com/GauravPatil2515/EKVA/issues/new/choose">issue templates</a>
+    to report a mismatch, submit a reproduction attempt, or propose a baseline. A reproduction
+    that fails is welcome — it is how the ledger gets corrected. See
+    <a href="https://github.com/GauravPatil2515/EKVA/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+
+  <div class="callout">
+    <strong>Why no sponsor button yet?</strong> GitHub Sponsors is not enabled on this account,
+    so this page does not link to a dead checkout. The plumbing is ready
+    (<code>.github/FUNDING.yml</code>); enabling Sponsors activates the button without a code change.
+    Until then, Discussions is the funding and coordination channel.
+  </div>
+
+  <p><a class="button primary" href="https://github.com/GauravPatil2515/EKVA/discussions">Open a discussion →</a>
+     <a class="button" href="evidence.html">Read the evidence ledger</a></p>
+</main>
+<footer>
+  <span>EKVA v2 · MIT · <a href="https://github.com/GauravPatil2515/EKVA">source</a> · <a href="evidence.html">evidence ledger</a></span>
+  <span>Funding buys public artifacts, not private claims.</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

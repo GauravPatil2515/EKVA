@@ -11,10 +11,10 @@
 <header class="nav">
   <a class="brand" href="#top">EKVA<span>v2</span></a>
   <nav>
-    <a href="#idea">Idea</a>
-    <a href="#evidence">Evidence</a>
-    <a href="#agents">For agents</a>
-    <a href="#use">Use it</a>
+    <a href="evidence.html">Evidence</a>
+    <a href="mcp.html">MCP</a>
+    <a href="calculator.html">Calculator</a>
+    <a href="support.html">Support</a>
     <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
   </nav>
 </header>
@@ -29,7 +29,7 @@
       retention score — harvested for free during prefill, no weight changes.</p>
     <div class="actions">
       <a class="button primary" href="https://colab.research.google.com/github/GauravPatil2515/EKVA/blob/main/notebooks/EKVA_v2_Colab_Runner.ipynb">Run in Colab</a>
-      <a class="button" href="#evidence">See the evidence</a>
+      <a class="button" href="evidence.html">See the evidence</a>
     </div>
     <p class="hero-note">MIT licensed · 48 tests passing · CPU-only MCP bridge</p>
   </div>
@@ -112,6 +112,18 @@ ekva-mcp</code></pre>
   </div>
 </section>
 
+<section id="explore" class="section">
+  <h2>Explore the project</h2>
+  <p class="section-intro">Four focused pages, one rule everywhere: measured, analytical and
+    pending claims are never mixed.</p>
+  <div class="cards four">
+    <article><h3><a href="evidence.html">Evidence ledger</a></h3><p>What is verified, what is pending, and the command that regenerates each claim.</p></article>
+    <article><h3><a href="mcp.html">MCP bridge</a></h3><p>Seven typed tools for agents, with real example outputs and a benchmark honesty gate.</p></article>
+    <article><h3><a href="calculator.html">KV calculator</a></h3><p>Exact fp16 cache arithmetic from the checked-in model registry. No weights needed.</p></article>
+    <article><h3><a href="support.html">Support the work</a></h3><p>Sponsor a missing benchmark cell, contract a reproduction, or contribute a result.</p></article>
+  </div>
+</section>
+
 <section id="use" class="section">
   <h2>Three-line integration</h2>
   <pre class="wide"><code>hook = MoERoutingHook(model)
@@ -123,6 +135,7 @@ compacted = compact_kv_cache_chronological(past_key_values, saliency, keep_ratio
     <article><h3>Limitations</h3><p>Three MoE families only. DeepSeek shows entropy–routing coupling, so orthogonality is not universal.</p></article>
   </div>
   <button class="copy-button" data-copy="patil2026routing">Copy citation key</button>
+  <p class="cta-line">Want the missing benchmark cells to exist? <a href="support.html">Sponsor a result →</a></p>
 </section>
 </main>
 

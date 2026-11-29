@@ -172,3 +172,73 @@ footer {
   html { scroll-behavior: auto; }
   .button:hover { transform: none; }
 }
+
+/* --- Documentation, calculator and support pages --- */
+.page { max-width: 1120px; margin: 0 auto; padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem) 5rem; }
+.page h1 { margin-bottom: 1rem; }
+.page h2 { margin-top: 3rem; font-size: 1.55rem; }
+nav a.active { color: var(--accent); }
+.page code { color: var(--accent-2); font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
+  gap: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.calculator form { display: grid; gap: 0.9rem; align-content: start; }
+.calculator label { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.88rem; }
+.calculator input, .calculator select {
+  background: #080c13;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+}
+.result {
+  border-left: 3px solid var(--accent);
+  background: #080c13;
+  border-radius: 0 10px 10px 0;
+  padding: 1rem 1.2rem;
+  font: 0.9rem/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.result .big { display: block; font-size: 1.7rem; color: var(--accent); margin-bottom: 0.5rem; }
+.result .warn { color: var(--warn); }
+
+.tool-list { display: grid; gap: 1rem; }
+.tool-list article {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.3rem 1.5rem;
+}
+.tool-list h3 { margin: 0 0 0.5rem; }
+.tool-list p { color: var(--muted); margin: 0 0 0.9rem; }
+.tool-list .gate { border-left: 3px solid var(--warn); }
+.tag {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  vertical-align: middle;
+}
+
+table { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+ul.plain, ol.plain { color: var(--muted); padding-left: 1.2rem; }
+ul.plain li, ol.plain li { margin-bottom: 0.6rem; }
+.cta-line { margin-top: 1.5rem; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .calculator { grid-template-columns: 1fr; }
+  table { display: block; overflow-x: auto; }
+}

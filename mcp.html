@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP bridge — EKVA v2</title>
+<meta name="description" content="Seven typed MCP tools for agents working on MoE inference, with real example outputs and an honest benchmark gate.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="index.html">EKVA<span>v2</span></a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="evidence.html">Evidence</a>
+    <a class="active" href="mcp.html">MCP</a>
+    <a href="calculator.html">Calculator</a>
+    <a href="support.html">Support</a>
+    <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
+  </nav>
+</header>
+
+<main class="page">
+  <p class="eyebrow">Agent surface</p>
+  <h1>A small, typed bridge for agents</h1>
+  <p class="section-intro">The Linkding pattern applied to research: a thin MCP server means an
+    agent never has to guess a formula or a REST endpoint. Seven tools, all CPU-only,
+    all importable without an MCP client. The protocol layer contains no research logic.</p>
+
+  <h2>Install and configure</h2>
+  <pre><code>pip install -e ".[mcp]"     # pins mcp&gt;=1.2,&lt;2
+ekva-mcp                    # stdio transport
+
+{"mcpServers": {"ekva": {"command": "ekva-mcp"}}}</code></pre>
+  <p class="small">An agent skill at <code>skills/ekva/SKILL.md</code> tells the agent to route
+    every quantitative claim through these tools.</p>
+
+  <h2>The seven tools</h2>
+  <div class="tool-list">
+    <article>
+      <h3>list_supported_models</h3>
+      <p>Models in the checked-in registry, with layer/head/expert counts and VRAM guidance.</p>
+      <pre><code>{
+  "key": "qwen1.5-moe-a2.7b",
+  "num_layers": 24, "num_attention_heads": 16,
+  "num_experts": 60, "approx_vram_gb_fp16": 5.5,
+  "recommended_hw": "RTX 3050 6GB (cpu offload) or Colab T4"
+}</code></pre>
+    </article>
+    <article>
+      <h3>estimate_kv_savings</h3>
+      <p>Exact fp16 KV bytes at a given ratio. No weights, no GPU, no measurement.</p>
+      <pre><code>{
+  "model": "qwen1.5-moe-a2.7b", "seq_len": 8192,
+  "budget_ratio": 0.4, "full_kv_bytes": 1610612736,
+  "saved_mib": 921.6, "saved_fraction": 0.6,
+  "basis": "analytical: 2 * batch * seq_len * layers * heads * head_dim * bytes"
+}</code></pre>
+    </article>
+    <article>
+      <h3>recommend_budget</h3>
+      <p>Analytical sizing from fp16 weights and free VRAM, with a 15% safety margin.</p>
+      <pre><code>{
+  "feasible": true, "recommended_budget_ratio": 0.433,
+  "approx_full_kv_gib": 3.0,
+  "approx_weight_vram_gb_fp16": 5.5,
+  "basis": "analytical sizing from fp16 weights; verify quality with the real evaluation suite"
+}</code></pre>
+    </article>
+    <article class="gate">
+      <h3>get_verified_benchmark <span class="tag">honesty gate</span></h3>
+      <p>Reads only <code>output/real_eval_&lt;model&gt;.json</code> and rejects any cell without
+        <code>raw_scores</code>. The README table is deliberately not a fallback.</p>
+      <pre><code>{
+  "verified": false,
+  "model": "qwen1.5-moe-a2.7b", "task": "gsm8k",
+  "reason": "no real-evaluation output for this model; run scripts/run_real_evaluation_suite.py",
+  "checked_path": "output/real_eval_qwen1.5-moe-a2.7b.json"
+}</code></pre>
+    </article>
+    <article>
+      <h3>explain_policy</h3>
+      <p>Policy description, formula and status. Includes FullKV, Uniform, CAKE, H2O, SnapKV,
+        R-only and A+R.</p>
+      <pre><code>{
+  "name": "A+R (EKVA v2)", "status": "proposed",
+  "formula": "S(x_t) = 0.60*A_hat + 0.30*R + 0.05*Sink + 0.05*Recency"
+}</code></pre>
+    </article>
+    <article>
+      <h3>simulate_retention</h3>
+      <p>Deterministic CPU retention probe on a <code>[tokens][layers][top_k]</code> routing
+        trace. Sink and protected-prefix tokens are tie-broken by index.</p>
+    </article>
+    <article>
+      <h3>get_citation</h3>
+      <p>Returns the BibTeX entry and canonical repository URL. Also available as
+        <code>CITATION.cff</code>.</p>
+    </article>
+  </div>
+
+  <div class="callout">
+    <strong>Example outputs are real.</strong> Every JSON block above was produced by calling
+    <code>mcp_server.core</code> on this repository, not written by hand. The benchmark tool's
+    "verified: false" is its actual current response.
+  </div>
+  <p><a class="button primary" href="calculator.html">Try the arithmetic in a browser →</a></p>
+</main>
+<footer>
+  <span>EKVA v2 · MIT · <a href="https://github.com/GauravPatil2515/EKVA">source</a> · <a href="evidence.html">evidence ledger</a></span>
+  <span>11 tests cover the bridge; no MCP client or GPU required.</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

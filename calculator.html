@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Cache Calculator — EKVA v2</title>
+<meta name="description" content="Exact fp16 KV-cache arithmetic for Qwen1.5-MoE, Mixtral and DeepSeek-MoE. No model weights, no estimates beyond the stated formula.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="index.html">EKVA<span>v2</span></a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="evidence.html">Evidence</a>
+    <a href="mcp.html">MCP</a>
+    <a class="active" href="calculator.html">Calculator</a>
+    <a href="support.html">Support</a>
+    <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
+  </nav>
+</header>
+
+<main class="page">
+  <p class="eyebrow">Exact arithmetic / no weights required</p>
+  <h1>KV cache calculator</h1>
+  <p class="section-intro">This page implements the same formula as the MCP tool
+    <code>estimate_kv_savings</code>: <code>2 × batch × seq_len × layers × heads × head_dim × bytes</code>
+    for fp16 K and V tensors. It is arithmetic from the checked-in model registry —
+    not a measured speedup or a quality result.</p>
+
+  <section class="calculator">
+    <form id="kv-form">
+      <label>Model
+        <select id="kv-model">
+          <option value="qwen">Qwen1.5-MoE-A2.7B — 24 layers, 16 heads, 60 experts</option>
+          <option value="mixtral">Mixtral-8x7B — 32 layers, 32 heads, 8 experts</option>
+          <option value="deepseek">DeepSeek-MoE-16B — 28 layers, 16 heads, 64 experts</option>
+        </select>
+      </label>
+      <label>Sequence length <input id="kv-seq" type="number" min="1" step="1" value="8192"></label>
+      <label>Batch size <input id="kv-batch" type="number" min="1" step="1" value="1"></label>
+      <label>KV budget ratio <input id="kv-ratio" type="number" min="0.01" max="1" step="0.01" value="0.4"></label>
+      <label>Bytes per element <select id="kv-bytes"><option value="2">2 (fp16, default)</option><option value="1">1 (fp8)</option></select></label>
+    </form>
+    <div class="result" id="kv-result" aria-live="polite"></div>
+  </section>
+
+  <h2>VRAM sizing</h2>
+  <p class="small">The second tool, <code>recommend_budget</code>, uses fp16 weight estimates
+    from the registry and a 15% safety margin. It is a starting point for a real run,
+    not a promise about quality.</p>
+  <section class="calculator">
+    <form id="vram-form">
+      <label>GPU VRAM (GB) <input id="vram-gb" type="number" min="0.1" step="0.1" value="8"></label>
+      <label>Context length <input id="vram-ctx" type="number" min="1" step="1" value="16384"></label>
+    </form>
+    <div class="result" id="vram-result" aria-live="polite"></div>
+  </section>
+
+  <div class="callout">
+    <strong>What this cannot tell you.</strong> Byte savings are exact; whether a 40% budget
+    preserves reasoning accuracy is an empirical question. The benchmark table is pending
+    regeneration from real per-example logs — see <a href="evidence.html">the evidence ledger</a>.
+  </div>
+</main>
+<footer>
+  <span>EKVA v2 · MIT · <a href="https://github.com/GauravPatil2515/EKVA">source</a> · <a href="evidence.html">evidence ledger</a></span>
+  <span>Built from the checked-in model registry, not from a benchmark table.</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

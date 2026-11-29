@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence ledger — EKVA v2</title>
+<meta name="description" content="Exactly what is verified, analytical or pending in EKVA v2, with the commands that regenerate each claim.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="index.html">EKVA<span>v2</span></a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a class="active" href="evidence.html">Evidence</a>
+    <a href="mcp.html">MCP</a>
+    <a href="calculator.html">Calculator</a>
+    <a href="support.html">Support</a>
+    <a class="nav-cta" href="https://github.com/GauravPatil2515/EKVA">GitHub</a>
+  </nav>
+</header>
+
+<main class="page">
+  <p class="eyebrow">Single source of truth</p>
+  <h1>Evidence ledger</h1>
+  <p class="section-intro">Last updated 2026-11-29. If a number is not listed under
+    "Verified", it must not be presented as measured. The machine-readable version of
+    this page is <a href="https://github.com/GauravPatil2515/EKVA/blob/main/EVIDENCE.md">EVIDENCE.md</a>.</p>
+
+  <h2>Verified — reproduce these</h2>
+  <table>
+    <thead><tr><th>Claim</th><th>Evidence</th><th>Command</th></tr></thead>
+    <tbody>
+      <tr><td>Test suite passes</td><td>48 passed in ~0.5s</td><td><code>/usr/bin/python3 -m pytest tests/ -q --override-ini=addopts=</code></td></tr>
+      <tr><td>KV savings arithmetic</td><td>Exact formula, unit tested</td><td><code>pytest tests/test_mcp_core.py</code></td></tr>
+      <tr><td>Triton compaction measured</td><td>1.04x–1.32x; hardware not logged</td><td>read <code>output/benchmark_crossover/triton_crossover_results.json</code></td></tr>
+      <tr><td>MCP bridge offline</td><td>11 tests, no GPU or client</td><td><code>pytest tests/test_mcp_core.py</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Not verified — do not present as measured</h2>
+  <table>
+    <thead><tr><th>Claim</th><th>Problem</th><th>Required fix</th></tr></thead>
+    <tbody>
+      <tr><td>12-cell benchmark table</td><td>CIs 18–76x too narrow; near-identical deltas across 8/60/64-expert models</td><td>Run real suite, rebuild from <code>raw_scores</code></td></tr>
+      <tr><td>"measured 2.02x–2.05x on A100"</td><td>Roofline cap of 2.0x; only measured artifact is 1.04–1.32x</td><td>Tagged A100/Nsight run, or keep labelled analytical</td></tr>
+      <tr><td>rho≈0 proves orthogonality</td><td>Variance of R unreported; DeepSeek shows 0.791 entropy–routing coupling</td><td>Report variance and layer-wise rho</td></tr>
+      <tr><td>Legacy figure values</td><td>Plots come from the earlier pipeline; captions now mark them pending</td><td>Regenerate figures from real logs</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Regenerate the benchmark evidence</h2>
+  <pre><code>python3 scripts/run_real_evaluation_suite.py --model qwen1.5-moe-a2.7b \
+  --gsm8k-samples 200 --humaneval-samples 80 \
+  --pg19-docs 30 --niah-samples 40</code></pre>
+  <p>Commit <code>output/real_eval_qwen1.5-moe-a2.7b.json</code>. Each cell must contain
+    <code>raw_scores</code>, bootstrap CI, <code>n</code> and a protocol block. The MCP tool
+    <code>get_verified_benchmark</code> stays at <code>verified: false</code> until then.</p>
+
+  <h2>Reviews that must be resolved before a submission</h2>
+  <ul class="plain">
+    <li><code>ekva_audit_report.md</code> — kernel v1 correctness, DeepSeek correlation, stale table, flat roofline cap.</li>
+    <li><code>EKVA_v3_Data_Audit_and_Mechanism.md</code> — data-integrity check and mechanism probes.</li>
+    <li><code>EKVA_IEEE_Peer_Review.md</code> — major revision; eight exact gaps.</li>
+  </ul>
+
+  <div class="callout">
+    <strong>Rule for agents and humans.</strong> Use <code>get_verified_benchmark</code> for every
+    number. If it returns <code>verified: false</code>, say the result is pending regeneration.
+    Do not quote the README table as measured.
+  </div>
+  <p><a class="button primary" href="support.html">Fund a missing result →</a></p>
+</main>
+<footer>
+  <span>EKVA v2 · MIT · <a href="https://github.com/GauravPatil2515/EKVA">source</a> · <a href="EVIDENCE.md">ledger file</a></span>
+  <span>Analytical results are labelled. Unverified results are not published as measured.</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
