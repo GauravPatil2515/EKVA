@@ -44,6 +44,45 @@ def _importance_scores(
     return torch.stack(importance).clamp_min(0.0)
 
 
+def _enforce_total(
+    budgets: torch.Tensor, total_budget: int, min_per_expert: int,
+) -> torch.Tensor:
+    """Adjust integer budgets in place until they sum exactly to total_budget.
+
+    The previous round-robin loop decreased its `diff` counter even when an
+    expert was already at the floor, silently returning a wrong total.
+    """
+    n = int(budgets.numel())
+    if n == 0:
+        raise ValueError("Cannot distribute a budget over zero experts")
+    if total_budget < n * min_per_expert:
+        raise ValueError(
+            f"total_budget ({total_budget}) must be >= num_experts*min_per_expert "
+            f"({n * min_per_expert})"
+        )
+
+    diff = total_budget - int(budgets.sum())
+    idx = 0
+    while diff != 0:
+        changed = False
+        for _ in range(n):
+            j = idx % n
+            idx += 1
+            if diff > 0:
+                budgets[j] += 1
+                diff -= 1
+                changed = True
+            elif budgets[j] > min_per_expert:
+                budgets[j] -= 1
+                diff += 1
+                changed = True
+            if diff == 0:
+                break
+        if not changed:
+            raise ValueError("Cannot satisfy total_budget and min_per_expert")
+    return budgets
+
+
 def _distribute(total_budget: int, weights: torch.Tensor, num_experts: int, min_per_expert: int) -> torch.Tensor:
     if weights.sum() == 0:
         base = total_budget // num_experts
@@ -52,16 +91,7 @@ def _distribute(total_budget: int, weights: torch.Tensor, num_experts: int, min_
         norm = weights / weights.sum()
         budgets = (norm * float(total_budget)).round().to(torch.int64)
     budgets = budgets.clamp(min=min_per_expert)
-
-    # Greedy correction so the sum lands exactly on total_budget.
-    diff = int(total_budget - budgets.sum())
-    sign = 1 if diff > 0 else -1
-    idx = 0
-    while diff != 0 and 0 <= idx < num_experts:
-        budgets[idx] = max(min_per_expert, budgets[idx] + sign)
-        diff -= sign
-        idx = (idx + 1) % num_experts
-    return budgets
+    return _enforce_total(budgets, total_budget, min_per_expert)
 
 
 def derive_kv_budget(

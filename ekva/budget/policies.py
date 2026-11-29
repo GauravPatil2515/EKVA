@@ -13,7 +13,15 @@ from typing import Dict, Optional
 
 import torch
 
-from ekva.budget.derive import derive_kv_budget
+from ekva.budget.derive import derive_kv_budget, _enforce_total
+
+
+def _uniform_budgets(num_experts: int, total_budget: int, min_per_expert: int) -> Dict[int, int]:
+    budgets = _enforce_total(
+        torch.full((num_experts,), total_budget // num_experts, dtype=torch.int64),
+        total_budget, min_per_expert,
+    )
+    return {i: int(budgets[i].item()) for i in range(num_experts)}
 
 
 class BasePolicy:
@@ -35,8 +43,7 @@ class UniformPolicy(BasePolicy):
     name = "uniform"
 
     def allocate(self, num_experts, total_budget, entropy_map=None, min_per_expert=64, **kwargs):
-        per_expert = max(min_per_expert, total_budget // num_experts)
-        return {i: per_expert for i in range(num_experts)}
+        return _uniform_budgets(num_experts, total_budget, min_per_expert)
 
 
 class EKVAPolicy(BasePolicy):
@@ -80,18 +87,7 @@ class RandomPolicy(BasePolicy):
         weights = torch.rand(num_experts, generator=g)
         weights = weights / weights.sum()
         budgets = (weights * total_budget).long().clamp(min=min_per_expert)
-
-        diff = total_budget - int(budgets.sum().item())
-        sign = 1 if diff > 0 else -1
-        max_iters = num_experts * abs(diff) + 1
-        iters, idx = 0, 0
-        while diff != 0 and iters < max_iters:
-            candidate = budgets[idx % num_experts] + sign
-            if candidate >= min_per_expert:
-                budgets[idx % num_experts] = candidate
-                diff -= sign
-            idx += 1
-            iters += 1
+        _enforce_total(budgets, total_budget, min_per_expert)
         return {i: int(budgets[i].item()) for i in range(num_experts)}
 
 
@@ -104,8 +100,7 @@ class SnapKVStylePolicy(BasePolicy):
     name = "snapkv_style"
 
     def allocate(self, num_experts, total_budget, entropy_map=None, min_per_expert=64, **kwargs):
-        per_expert = max(min_per_expert, total_budget // num_experts)
-        return {i: per_expert for i in range(num_experts)}
+        return _uniform_budgets(num_experts, total_budget, min_per_expert)
 
 
 class PyramidKVStylePolicy(BasePolicy):
@@ -132,13 +127,7 @@ class PyramidKVStylePolicy(BasePolicy):
         if layer_w.sum() == 0:
             layer_w = torch.ones(num_experts)
         budgets = (layer_w / layer_w.sum() * total_budget).round().long().clamp(min=min_per_expert)
-        diff = total_budget - int(budgets.sum().item())
-        sign = 1 if diff > 0 else -1
-        idx = 0
-        while diff != 0 and 0 <= idx < num_experts:
-            budgets[idx] = max(min_per_expert, budgets[idx] + sign)
-            diff -= sign
-            idx = (idx + 1) % num_experts
+        _enforce_total(budgets, total_budget, min_per_expert)
         return {i: int(budgets[i].item()) for i in range(num_experts)}
 
 
@@ -150,8 +139,7 @@ class DynamicKVStylePolicy(BasePolicy):
     name = "dynamickv_style"
 
     def allocate(self, num_experts, total_budget, entropy_map=None, min_per_expert=64, **kwargs):
-        per_expert = max(min_per_expert, total_budget // num_experts)
-        return {i: per_expert for i in range(num_experts)}
+        return _uniform_budgets(num_experts, total_budget, min_per_expert)
 
 
 class EKVAEntropyOnlyPolicy(BasePolicy):
@@ -221,31 +209,18 @@ class CakeLayerAggregatedPolicy(BasePolicy):
 
         norm = layer_entropy / layer_entropy.sum()
         layer_budgets = (norm * float(total_budget)).round().long().clamp(min=min_per_expert)
+        _enforce_total(layer_budgets, total_budget, min_per_expert)
 
-        diff = int(total_budget - layer_budgets.sum().item())
-        sign = 1 if diff > 0 else -1
-        idx = 0
-        while diff != 0 and 0 <= idx < num_layers:
-            layer_budgets[idx] = max(min_per_expert, layer_budgets[idx] + sign)
-            diff -= sign
-            idx = (idx + 1) % num_layers
-
-        expert_budgets = {}
         experts_per_layer = max(1, num_experts // num_layers)
-        for eid in range(num_experts):
-            layer_idx = eid % num_layers
-            expert_budgets[eid] = max(min_per_expert, int(layer_budgets[layer_idx].item() // experts_per_layer))
-
-        tot = sum(expert_budgets.values())
-        diff = total_budget - tot
-        sign = 1 if diff > 0 else -1
-        idx = 0
-        while diff != 0 and 0 <= idx < num_experts:
-            expert_budgets[idx] = max(min_per_expert, expert_budgets[idx] + sign)
-            diff -= sign
-            idx = (idx + 1) % num_experts
-
-        return expert_budgets
+        expert_budgets_tensor = torch.tensor(
+            [
+                max(min_per_expert, int(layer_budgets[eid % num_layers].item() // experts_per_layer))
+                for eid in range(num_experts)
+            ],
+            dtype=torch.int64,
+        )
+        _enforce_total(expert_budgets_tensor, total_budget, min_per_expert)
+        return {eid: int(expert_budgets_tensor[eid].item()) for eid in range(num_experts)}
 
 
 POLICY_REGISTRY: Dict[str, type] = {

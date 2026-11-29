@@ -54,6 +54,40 @@ def test_snkvk_dynamickv_policies():
         assert sum(b.values()) == 2048
 
 
+def test_exact_total_with_tight_minimum():
+    """Rounding/clamping must not break the total-budget invariant.
+
+    Regression: the correction loop counted an adjustment even when an expert
+    was already at `min_per_expert`, returning e.g. 130 for a budget of 128.
+    """
+    import pytest
+    from ekva.budget.derive import derive_kv_budget
+
+    emap = {
+        i: {"avg_entropy": torch.full((2,), 1.0 + 0.1 * i),
+            "routing_count": torch.tensor(100 + 10 * i)}
+        for i in range(2)
+    }
+    budgets = derive_kv_budget(emap, total_budget=128, min_per_expert=64)
+    assert int(budgets.sum()) == 128
+    assert bool((budgets >= 64).all())
+
+    spec = torch.tensor([0.5, 0.25])
+    for P in (UniformPolicy, RandomPolicy, EKVAPolicy, EKVAMultiSignalPolicy,
+              EKVAEntropyOnlyPolicy, EKVARoutingOnlyPolicy,
+              EKVASpecializationOnlyPolicy, CakeLayerAggregatedPolicy,
+              SnapKVStylePolicy, PyramidKVStylePolicy, DynamicKVStylePolicy):
+        b = P().allocate(
+            num_experts=2, total_budget=128, entropy_map=emap,
+            min_per_expert=64, specialization=spec,
+        )
+        assert sum(b.values()) == 128, P.name
+        assert all(v >= 64 for v in b.values()), P.name
+
+    with pytest.raises(ValueError):
+        UniformPolicy().allocate(num_experts=2, total_budget=100, min_per_expert=64)
+
+
 def test_policy_registry_get():
     assert isinstance(get_policy("ekva"), EKVAPolicy)
     assert isinstance(get_policy("uniform"), UniformPolicy)
