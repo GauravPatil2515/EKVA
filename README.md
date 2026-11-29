@@ -78,6 +78,8 @@ The intended reporting format is mean scores with **95% bootstrap CIs over real 
   <img src="assets/benchmark_and_signals.png" alt="Benchmark Comparison & Signal Decoupling" width="100%" style="border-radius: 8px;" />
 </p>
 
+> **Figure status:** the plotted accuracies, +3.87/+4.50/+4.19 pp deltas and rho=-0.006 come from the legacy artifact pipeline. They are pending regeneration from real per-example logs and must not be cited as measured. See [EVIDENCE.md](EVIDENCE.md).
+
 ---
 
 ## 🔬 Component Ablation: Why Both Signals Matter
@@ -210,6 +212,8 @@ print(f"Compressed KV Cache from {inputs.input_ids.shape[1]} tokens to {compacte
 <p align="center">
   <img src="assets/analytical_roofline.png" alt="Analytical Roofline on A100 GPU" width="75%" style="border-radius: 8px;" />
 </p>
+
+> **Figure status:** the left panel is an analytical roofline model. The right panel's 2.0x-2.5x decode-speedup curve is a projection from that model, not a measurement; the only checked-in measured compaction run is 1.04x-1.32x with hardware unlogged. See [EVIDENCE.md](EVIDENCE.md).
 
 Autoregressive token generation operates at an arithmetic intensity of $\text{AI} \approx 0.9997\text{ FLOPs/Byte}$ on NVIDIA A100 GPUs (80GB HBM2e, 2,039 GB/s bandwidth), remaining squarely in the memory-bandwidth-bound regime.
 
