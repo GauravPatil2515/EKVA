@@ -7,6 +7,20 @@ import torch
 import scripts.run_real_evaluation_suite as suite
 
 
+def test_bootstrap_ci_preserves_fractional_accuracy():
+    mean, low, high = suite.bootstrap_ci([0.125] * 8, n_boot=100, seed=3)
+    assert (mean, low, high) == (0.125, 0.125, 0.125)
+
+
+def test_paired_bootstrap_p_value_is_never_zero():
+    res = suite.paired_bootstrap_test(
+        [1.0] * 8, [0.5] * 8, n_boot=100, seed=3,
+    )
+    assert res["diff_mean"] == 0.5
+    assert 0.0 < res["p_value"] < 0.05
+    assert res["significant_at_0.05"] is True
+
+
 def test_calibration_keeps_text_and_attention_aligned(monkeypatch):
     """Skipped calibration texts must not shift A_hat onto another text's R.
 

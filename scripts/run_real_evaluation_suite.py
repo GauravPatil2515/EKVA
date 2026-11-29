@@ -70,7 +70,8 @@ def bootstrap_ci(values: List[float], n_boot: int = 1000, ci: float = 0.95, seed
     alpha = (1.0 - ci) / 2.0
     low = float(np.percentile(boot_means, alpha * 100))
     high = float(np.percentile(boot_means, (1.0 - alpha) * 100))
-    return round(mean_val, 2), round(low, 2), round(high, 2)
+    # Accuracy scores are in [0, 1]; two decimals silently changes e.g. 0.125.
+    return round(mean_val, 6), round(low, 6), round(high, 6)
 
 
 def paired_bootstrap_test(a_values: List[float], b_values: List[float], n_boot: int = 5000, seed: int = 0) -> Dict:
@@ -90,8 +91,10 @@ def paired_bootstrap_test(a_values: List[float], b_values: List[float], n_boot: 
     n = len(diff)
     boot_diffs = np.array([np.mean(rng.choice(diff, size=n, replace=True)) for _ in range(n_boot)])
     observed = float(np.mean(diff))
-    # Two-sided symmetric p-value
-    p = min(float(np.mean(boot_diffs <= 0)), float(np.mean(boot_diffs >= 0))) * 2.0
+    # Add-one ("plus-one") correction: a finite bootstrap can never yield p=0.
+    n_ge = int(np.count_nonzero(boot_diffs >= 0)) + 1
+    n_le = int(np.count_nonzero(boot_diffs <= 0)) + 1
+    p = min(float(n_le), float(n_ge)) * 2.0 / (n_boot + 1)
     p = min(1.0, float(p))
     ci_low, ci_high = float(np.percentile(boot_diffs, 2.5)), float(np.percentile(boot_diffs, 97.5))
     return {
