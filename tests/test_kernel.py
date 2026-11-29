@@ -7,6 +7,7 @@ import torch
 
 from ekva.kernel.reference_flashattn2 import flash_attention_2_reference
 from ekva.kernel.ekva_triton_v1 import ekva_attention_v1
+from ekva.kernel.ekva_triton_v2 import ekva_attention_v2
 
 
 def _oracle(q, k, v, scale):
@@ -23,6 +24,32 @@ def test_kernel_v1_matches_reference_at_full_budget():
     scale = D ** -0.5
     ref = _oracle(q, k, v, scale)
     out = ekva_attention_v1(q, k, v, kv_budget=N, scale=scale)
+    assert (out - ref).abs().max().item() < 1e-2
+
+
+def test_kernel_v2_gather_matches_selected_kv_oracle():
+    """v2 must compute attention over exactly the gathered K/V positions.
+
+    Regression: the kernel launch used to pass a mismatched stride signature
+    and raised TypeError before doing any work.
+    """
+    torch.manual_seed(1234)
+    B, H, N, D = 2, 3, 128, 64
+    budget = 48  # deliberately not a multiple of BLOCK_N=64
+    q = torch.randn(B, H, N, D, device="cuda", dtype=torch.float16)
+    k = torch.randn(B, H, N, D, device="cuda", dtype=torch.float16)
+    v = torch.randn(B, H, N, D, device="cuda", dtype=torch.float16)
+    idx = torch.stack([
+        torch.randperm(N, device="cuda")[:budget].sort().values
+        for _ in range(B * H)
+    ]).view(B, H, budget)
+    scale = D ** -0.5
+
+    idx_exp = idx.unsqueeze(-1).expand(B, H, budget, D)
+    kg = torch.gather(k, 2, idx_exp)
+    vg = torch.gather(v, 2, idx_exp)
+    ref = _oracle(q, kg, vg, scale)
+    out = ekva_attention_v2(q, k, v, budget, idx, scale=scale)
     assert (out - ref).abs().max().item() < 1e-2
 
 
